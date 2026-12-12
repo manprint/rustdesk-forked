@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # hbbs + hbbr built from the vendored source in ./server into a static image with no shell.
-ARG RUST_IMAGE=rust:1.100-alpine3.24@sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33
+ARG RUST_IMAGE=rust:1.100-alpine3.25@sha256:f587195ee282d37eb3c3e28484e447e299e2ff1d397b88c97aa9aa69b2f79910
 
 FROM ${RUST_IMAGE} AS build
 RUN apk add --no-cache build-base musl-dev perl pkgconfig openssl-dev openssl-libs-static

@@ -5,7 +5,7 @@ services:
       - ./apache/httpd-test.conf:/usr/local/apache2/conf/httpd.conf:ro
       - ../../apache:/prod:ro
   edge:
-    image: nginx:1.29-alpine
+    image: nginx:1.31-alpine
     depends_on: [proxy]
     restart: on-failure
     environment:

@@ -113,7 +113,7 @@ class FakeDevice:
         conn = await ws(ID_URL)
         try:
             await send(conn, relay_response=pb.RelayResponse(
-                socket_addr=punch.socket_addr, uuid=uuid, relay_server=HOST, id=self.id, version="1.5.3"))
+                socket_addr=punch.socket_addr, uuid=uuid, relay_server=HOST, id=self.id, version="1.5.5"))
         finally:
             await conn.close()
 
@@ -128,7 +128,7 @@ async def punch(target, key=KEY):
     conn = await ws(ID_URL)
     await send(conn, punch_hole_request=pb.PunchHoleRequest(
         id=target, licence_key=key, nat_type=pb.SYMMETRIC, conn_type=pb.DEFAULT_CONN,
-        version="1.5.3", force_relay=True))
+        version="1.5.5", force_relay=True))
     return conn
 
 

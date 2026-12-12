@@ -1,6 +1,6 @@
 services:
   proxy:
-    image: nginx:1.29-alpine
+    image: nginx:1.31-alpine
     command: ["/start.sh"]
     # nginx resolves its upstreams at startup and exits if they are not there yet.
     depends_on: [hbbs, hbbr]

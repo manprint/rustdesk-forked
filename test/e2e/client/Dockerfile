@@ -1,5 +1,5 @@
 FROM ubuntu:24.04
-ARG RUSTDESK_CLIENT_VERSION=1.5.3
+ARG RUSTDESK_CLIENT_VERSION=1.5.5
 ENV DEBIAN_FRONTEND=noninteractive
 ADD https://github.com/rustdesk/rustdesk/releases/download/${RUSTDESK_CLIENT_VERSION}/rustdesk-${RUSTDESK_CLIENT_VERSION}-x86_64.deb /tmp/rustdesk.deb
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates xvfb dbus /tmp/rustdesk.deb \
