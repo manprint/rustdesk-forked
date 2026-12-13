@@ -11,7 +11,7 @@ client RustDesk ──wss://DOMINIO/ws/relay─┘                └─ hbbr :2
 
 ## Cosa sapere prima
 
-- Servono client RustDesk **≥ 1.4.1** con l'opzione WebSocket attiva. Testato con 1.5.3.
+- Servono client RustDesk **≥ 1.4.1** con l'opzione WebSocket attiva. Testato con 1.5.3 e 1.5.5.
 - Tutto il traffico delle sessioni passa dal relay (niente P2P/hole punching): la banda delle
   sessioni è banda del server.
 - Non c'è API server né web console: `/api/*` risponde 404 (il client la interroga ogni ~15 s, è normale).
@@ -307,7 +307,7 @@ Proxy: passano solo `/ws/id` e `/ws/relay` con richiesta di upgrade WebSocket (t
 
 ## Sviluppo
 
-Stato al 2026-11-19. Procedura operativa di aggiornamento: `CLAUDE.md`.
+Stato al 2026-12-13. Procedura operativa di aggiornamento: `CLAUDE.md`.
 
 ### Scelte di progetto
 
@@ -327,11 +327,11 @@ Stato al 2026-11-19. Procedura operativa di aggiornamento: `CLAUDE.md`.
 
 | Origine | Commit (`server/UPSTREAM`) | Data commit |
 |---|---|---|
-| upstream `rustdesk/rustdesk-server` | `680b6039` | 2026-11-08 |
+| upstream `rustdesk/rustdesk-server` | `691a45e8` | 2026-12-05 |
 | `rustdesk/hbb_common` → `libs/hbb_common` | `69cea8da` | 2026-07-26 |
 | fork `lejianwen/rustdesk-server@forapi` | `fb8b5b9c` | 2025-09-01 |
 
-Confronto con quei commit (2026-11-19):
+Confronto con quei commit (2026-12-13):
 
 - `libs/hbb_common` e i file `src/relay_server.rs`, `common.rs`, `database.rs`, `peer.rs`,
   `hbbr.rs`, `utils.rs` sono **identici a upstream**.
@@ -356,10 +356,10 @@ in `relay_server.rs`) viene da upstream.
 
 ### Immagini e all-in-one
 
-- Build in `rust:1.100-alpine3.24` fissata per digest (`ARG RUST_IMAGE`, uguale nei due
+- Build in `rust:1.100-alpine3.25` (1.100.1) fissata per digest (`ARG RUST_IMAGE`, uguale nei due
   Dockerfile): binari musl statici, `cargo build --release --locked`, LTO.
 - `rustdesk-server-ws`: `scratch`, solo `/usr/bin/hbbs`, `/usr/bin/hbbr` e `/data`.
-- `rustdesk-allinone`: base `nginx:1.29-alpine` + s6-overlay v3.2.3.2 (verificato con sha256).
+- `rustdesk-allinone`: base `nginx:1.31-alpine` + s6-overlay v3.2.3.2 (verificato con sha256).
   Servizi s6 in `allinone/rootfs/etc/s6-overlay/s6-rc.d`: `hbbs` → `hbbr`, `init-nginx`
   (esegue `rd-render-nginx`) → `nginx`. hbbs e hbbr ascoltano sul loopback del container; nginx su
   8443 (ssl) o 8080 (plain). Healthcheck: `rd-healthcheck` (porte 21118, 21119 e quella di nginx).
@@ -373,7 +373,7 @@ in `relay_server.rs`) viene da upstream.
 - `docker-compose.test.yml` (hbbs, hbbr, `certs`, `client`, `tester`) + un `variant-*.yml` che
   aggiunge il proxy e possiede il nome `rd.test`. Nelle varianti `-plain` un secondo nginx (`edge`)
   fa da proxy di frontiera con TLS; nelle `allinone-*` hbbs/hbbr sono sostituiti dall'immagine unica.
-- `client`: client RustDesk reale 1.5.3 (`.deb` ufficiale su Ubuntu) configurato solo WebSocket.
+- `client`: client RustDesk reale 1.5.5 (`.deb` ufficiale su Ubuntu) configurato solo WebSocket.
 - `tester/e2e.py`: client di protocollo (websockets + protobuf di `hbb_common`) con quattro modalità:
   `e2e`, `steady`, `recover`, `load`.
 - Rete fissa `172.31.250.0/24`, progetto compose `rd-e2e`: **una variante alla volta**.
@@ -418,18 +418,20 @@ Parametri: `RD_HOLD_SECONDS` (100), `RD_LOAD_DEVICES` (300), `RD_STEADY_SECONDS`
 
 ### Dipendenze e vulnerabilità note
 
-`make audit` (2026-11-19): 44 advisory all'inizio, **20 dopo l'aggiornamento mirato di
-`Cargo.lock`**. I 20 residui non hanno un fix compatibile: richiedono salti di versione major in
-`server/Cargo.toml`, cioè divergere dal codice upstream.
+`make audit` (2026-11-19): 44 advisory all'inizio, 20 dopo l'aggiornamento mirato di
+`Cargo.lock`. Dal 2026-12-13 (upstream `691a45e`: `reqwest` 0.12 al posto del fork, `rustls`
+0.23.48) sono **12 vulnerabilità** (più 23 warning unmaintained/unsound/yanked), nessuna con un
+fix compatibile: richiedono salti di versione major in `server/Cargo.toml`, cioè divergere dal
+codice upstream. Spariti `rustls` 0.21, `rustls-webpki` 0.101, `webpki-roots` 0.25/0.26 e `h2`:
+`check_software_update()` (`src/main.rs`, POST HTTPS giornaliero, unico TLS in uscita) usa ora
+`rustls` 0.23.
 
 | Crate | Perché resta | Raggiungibile? |
 |---|---|---|
-| `rustls` 0.21, `rustls-webpki` 0.101, `webpki-roots` 0.25 | `reqwest` 0.11 (fork rustdesk-org) | **sì**: `check_software_update()` in `src/main.rs`, POST HTTPS giornaliero |
-| `h2` 0.3 | `hyper` 0.14 (`reqwest`, `axum`) | solo come client, stesso percorso |
 | `sqlx` 0.6, `rustls` 0.20, `webpki-roots` 0.22 | `sqlx` con `runtime-tokio-rustls` | no: si usa solo sqlite, senza TLS |
 | `ring` 0.16 | `rustls` 0.20, `jsonwebtoken` 8 (`src/jwt.rs`) | JWT solo con `--must-login`; non analizzato oltre |
 | `libsqlite3-sys` 0.24 (SQLite incluso) | `sqlx` 0.6 | query interne parametrizzate; non analizzato oltre |
-| `webpki-roots` 0.26 | `tungstenite` 0.26 (client WebSocket di `hbb_common`) | non analizzato |
+| `curve25519-dalek` 4 | `webrtc` → `dtls` (dipendenza opzionale di `hbb_common`) | no: feature non attiva, non compilato |
 | `quick-xml` | `wayland-scanner` (proc-macro, solo in compilazione) | no a runtime |
 | `users`, `crypto-bigint` | `hbb_common`, `elliptic-curve` | non analizzato |
 
@@ -438,9 +440,9 @@ oltre ai listener WebSocket.
 
 ### Limiti noti e lavoro aperto
 
-- I 20 advisory residui; l'opzione a costo minore è disattivare `check_software_update()`, che
+- Le 12 vulnerabilità residue; l'opzione a costo minore è disattivare `check_software_update()`, che
   toglie anche l'unica connessione in uscita di hbbs.
 - Build arm64 non provata.
-- Compatibilità verificata solo con il client 1.5.3; carico provato fino a 300 dispositivi e 40
+- Compatibilità verificata con i client 1.5.3 e 1.5.5; carico provato fino a 300 dispositivi e 40
   sessioni contemporanee.
 - `limit_conn rd_conn 512` (nginx): una sede con più di ~500 tunnel da un solo IP va alzata.

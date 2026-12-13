@@ -42,7 +42,7 @@ Apache/nginx. Uso e deploy: `README.md`; scelte, risultati e storia: `README.md`
   (`rustdesk-allinone`) è in `env.IMAGE` del workflow.
 - I commenti nel codice e nelle config sono in inglese; documentazione in italiano.
 
-## Stato di `server/` (verificato il 2026-11-19 contro i commit di `server/UPSTREAM`)
+## Stato di `server/` (verificato il 2026-12-13 contro i commit di `server/UPSTREAM`)
 
 - Identici a upstream: `libs/hbb_common` (tutto), `src/relay_server.rs`, `common.rs`,
   `database.rs`, `peer.rs`, `hbbr.rs`, `utils.rs`, `build.rs`.
@@ -74,10 +74,10 @@ Eseguire in ordine; ogni passo va committato a parte. Mai saltare il punto 6.
 2. **Fork**: se lo script segnala `NOTE: fork forapi moved`, rivedere a mano
    `git diff FORK_COMMIT..<nuovo>` nel repo del fork, portare solo ciò che serve a hbbs/hbbr
    (non l'API/web console) e aggiornare `FORK_COMMIT` in `server/UPSTREAM`.
-3. **Dipendenze Rust**: `make audit`. Baseline al 2026-11-19: **20 advisory senza fix
-   semver-compatibile** (`sqlx` 0.6, `libsqlite3-sys` 0.24, `rustls` 0.20/0.21, `rustls-webpki`
-   0.101, `webpki-roots` 0.22/0.25/0.26, `ring` 0.16, `h2` 0.3, `quick-xml`, `users`,
-   `crypto-bigint`; tabella di raggiungibilità nel README). Un numero più alto = advisory nuovi:
+3. **Dipendenze Rust**: `make audit`. Baseline al 2026-12-13: **12 vulnerabilità senza fix
+   semver-compatibile** (`sqlx` 0.6, `libsqlite3-sys` 0.24, `rustls` 0.20, `webpki-roots` 0.22,
+   `ring` 0.16, `quick-xml`, `users`, `crypto-bigint`, `curve25519-dalek` non compilato; tabella
+   di raggiungibilità nel README) + 23 warning. Un numero più alto = advisory nuovi:
    - `scripts/cargo.sh update -p <crate>` (più `-p` in un comando; `-p nome@versione` se il lock
      ne ha più versioni). Evitare `update` globale: 574 crate, rischio inutile.
    - Se cargo non sale da solo: `update -p <crate> --precise <versione>` (servito per `axum`
@@ -93,7 +93,7 @@ Eseguire in ordine; ogni passo va committato a parte. Mai saltare il punto 6.
    - Immagini dei test: `httpd`, `nginx` in `test/e2e/variant-*.yml`, `python`/`ubuntu` nei
      Dockerfile di `test/e2e/`, `RUSTDESK_CLIENT_VERSION` in `test/e2e/client/Dockerfile` (alzarla
      per verificare la compatibilità con i client nuovi).
-5. **Build e test unitari**: `make test` (30 test, ~2 min più la compilazione), poi `make images`.
+5. **Build e test unitari**: `make test` (31 test, ~2 min più la compilazione), poi `make images`.
 6. **Suite e2e**: `make e2e` deve dare tutto PASS: 6 varianti × 8 passi = 48 `PASS` nel `SUMMARY`.
    ~8 min a variante, ~50 min in tutto, una variante alla volta (rete e progetto compose fissi).
 7. **Rilascio**: tag `vX.Y.Z` su `main` e `git push origin vX.Y.Z` (la CI pubblica l'all-in-one
